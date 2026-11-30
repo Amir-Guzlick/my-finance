@@ -3,195 +3,231 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finance Pro</title>
+    <title>Finance Ultra</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Подключаем Chart.js для графиков -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
+        /* =========================================
+           1. ПЕРЕМЕННЫЕ (ЦВЕТА МЕНЯЮТСЯ ЧЕРЕЗ JS)
+           ========================================= */
         :root {
             --bg: #0f1115;
             --surface: #1c1f26;
-            --surface-hover: #252a34;
             --text: #ffffff;
             --text-muted: #8b92a5;
-            --accent: #4f46e5;
+            --accent: #4f46e5; /* Акцентный цвет (меняется в настройках) */
             --green: #10b981;
             --red: #ef4444;
             --border: #2d333f;
         }
+        body.light-theme {
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --text: #111827;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+        body.light-theme .header, body.light-theme .card { box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; transition: background 0.3s, color 0.3s; }
+        
+        .container { width: 100%; max-width: 1200px; display: flex; flex-direction: column; gap: 20px; }
+        
+        /* СЕТКА */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            min-height: 100vh;
-        }
-
-        .container { width: 100%; max-width: 1100px; display: flex; flex-direction: column; gap: 20px; }
+        .card { background: var(--surface); border-radius: 16px; padding: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; transition: background 0.3s; }
+        .card h3 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
 
         /* ШАПКА */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px;
-            background: var(--surface);
-            border-radius: 16px;
-            border: 1px solid var(--border);
-        }
-        .header h1 { font-size: 1.2rem; font-weight: 600; }
-        .header .balance { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
-
-        /* СЕТКА ДЛЯ ГРАФИКОВ И ФОРМЫ */
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-
-        .card {
-            background: var(--surface);
-            border-radius: 16px;
-            padding: 20px;
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card h3 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px; text-transform: uppercase; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: var(--surface); border-radius: 16px; border: 1px solid var(--border); }
+        .balance-val { font-size: 2rem; font-weight: 700; color: var(--accent); }
 
         /* ФОРМА */
-        .form-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        
-        input, select {
-            width: 100%;
-            padding: 12px 15px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            color: var(--text);
-            font-family: inherit;
-            font-size: 0.95rem;
-            outline: none;
-            transition: border 0.2s;
-        }
+        input, select, button { font-family: inherit; font-size: 0.95rem; outline: none; }
+        input, select { width: 100%; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); transition: 0.2s; margin-bottom: 10px; }
         input:focus, select:focus { border-color: var(--accent); }
+        .btn { background: var(--accent); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; width: 100%; transition: 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
 
-        button.btn-add {
-            background: var(--accent);
-            color: white;
-            border: none;
-            padding: 14px;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: 0.2s;
-            width: 100%;
-        }
-        button.btn-add:hover { opacity: 0.9; }
-
-        /* ГРАФИКИ */
-        .chart-container { position: relative; height: 250px; width: 100%; display: flex; justify-content: center; }
-
-        /* СПИСОК ТРАТ */
+        /* СПИСОК */
         .tx-list { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; padding-right: 5px; }
-        .tx-list::-webkit-scrollbar { width: 6px; }
-        .tx-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-        .tx-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px;
-            background: var(--bg);
-            border-radius: 12px;
-            border-left: 4px solid transparent;
-        }
+        .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg); border-radius: 12px; border-left: 4px solid transparent; }
         .tx-item.income { border-left-color: var(--green); }
         .tx-item.expense { border-left-color: var(--red); }
-        
-        .tx-left { display: flex; align-items: center; gap: 15px; }
-        .tx-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: var(--surface-hover); }
-        .tx-details { display: flex; flex-direction: column; gap: 3px; }
-        .tx-category { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
-        .tx-desc { font-size: 0.95rem; font-weight: 500; }
-
-        .tx-right { display: flex; align-items: center; gap: 15px; }
-        .tx-amount { font-size: 1.1rem; font-weight: 700; }
+        .tx-info { display: flex; align-items: center; gap: 12px; }
+        .tx-icon { font-size: 1.2rem; }
+        .tx-amount { font-weight: 700; }
         .tx-amount.income { color: var(--green); }
         .tx-amount.expense { color: var(--red); }
-        
-        .btn-del { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; padding: 5px; transition: color 0.2s; }
+        .btn-del { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; }
         .btn-del:hover { color: var(--red); }
 
-        .empty { text-align: center; color: var(--text-muted); padding: 30px 0; font-size: 0.9rem; }
+        /* ПРОГРЕСС-БАР */
+        .progress-bar { width: 100%; height: 10px; background: var(--bg); border-radius: 5px; margin-top: 5px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--green); border-radius: 5px; transition: width 0.3s; }
+        .progress-fill.warn { background: var(--red); }
+
+        /* НАСТРОЙКИ (ПАНЕЛЬ) */
+        .settings-panel { display: none; background: var(--surface); padding: 20px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .settings-panel.active { display: block; }
+        .color-options { display: flex; gap: 10px; margin-top: 10px; }
+        .color-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-dot:hover { transform: scale(1.1); }
+        .color-dot.active { border-color: var(--text); }
+
+        /* БЮДЖЕТЫ */
+        .budget-item { margin-bottom: 15px; }
+        .budget-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- Шапка с общим балансом -->
+    <!-- Кнопка настроек -->
+    <div style="display: flex; justify-content: flex-end;">
+        <button class="btn btn-outline" style="width: auto; padding: 8px 16px;" onclick="toggleSettings()">⚙️ Настройки</button>
+    </div>
+
+    <!-- Панель настроек -->
+    <div class="settings-panel" id="settings">
+        <h3 style="margin-bottom: 15px;">Настройки</h3>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div>
+                <label style="font-size: 0.85rem; color: var(--text-muted);">Тема:</label>
+                <select id="theme-select" style="margin-top: 5px;">
+                    <option value="dark">Темная</option>
+                    <option value="light">Светлая</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; color: var(--text-muted);">Валюта:</label>
+                <select id="currency-select" style="margin-top: 5px;">
+                    <option value="RUB">₽ Рубли</option>
+                    <option value="USD">$ Доллары</option>
+                    <option value="EUR">€ Евро</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; color: var(--text-muted);">Акцентный цвет:</label>
+                <div class="color-options">
+                    <div class="color-dot" style="background:#4f46e5" onclick="setAccent('#4f46e5', this)"></div>
+                    <div class="color-dot" style="background:#10b981" onclick="setAccent('#10b981', this)"></div>
+                    <div class="color-dot" style="background:#ef4444" onclick="setAccent('#ef4444', this)"></div>
+                    <div class="color-dot" style="background:#f59e0b" onclick="setAccent('#f59e0b', this)"></div>
+                    <div class="color-dot" style="background:#8b5cf6" onclick="setAccent('#8b5cf6', this)"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Шапка с балансом -->
     <div class="header">
         <div>
-            <h1>💎 Finance Pro</h1>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Твой личный трекер</div>
+            <h1 style="font-size: 1.2rem;">💎 Finance Ultra</h1>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">Умный трекер</div>
         </div>
-        <div style="text-align:right;">
-            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Баланс</div>
-            <div class="balance" id="total-balance">0 ₽</div>
+        <div style="text-align: right;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Баланс</div>
+            <div class="balance-val" id="total-balance">0 ₽</div>
         </div>
     </div>
 
-    <div class="grid">
+    <!-- СОВЕТ -->
+    <div class="card" style="background: linear-gradient(135deg, var(--surface), var(--bg));">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.5rem;">💡</span>
+            <span id="smart-advice" style="font-size: 0.9rem;">Загрузка умных советов...</span>
+        </div>
+    </div>
+
+    <div class="grid-3">
         <!-- Форма добавления -->
         <div class="card">
-            <h3>Добавить операцию</h3>
-            <div class="form-group">
-                <select id="type">
-                    <option value="expense">➖ Расход</option>
-                    <option value="income">➕ Доход</option>
-                </select>
-                <select id="category">
-                    <!-- Категории будут добавлены через JS -->
-                </select>
-                <input type="number" id="amount" placeholder="Сумма (например: 500)" step="0.01">
-                <input type="text" id="desc" placeholder="Комментарий (необязательно)">
-                <button class="btn-add" id="add-btn">Добавить операцию</button>
-            </div>
+            <h3>Добавить</h3>
+            <select id="type">
+                <option value="expense">➖ Расход</option>
+                <option value="income">➕ Доход</option>
+            </select>
+            <select id="category"></select>
+            <input type="number" id="amount" placeholder="Сумма" step="0.01">
+            <input type="text" id="desc" placeholder="Комментарий">
+            <input type="date" id="date" style="margin-bottom: 15px;">
+            <button class="btn" id="add-btn">Записать</button>
         </div>
 
-        <!-- График -->
+        <!-- Бюджеты -->
         <div class="card">
-            <h3>Структура расходов</h3>
-            <div class="chart-container">
-                <canvas id="myChart"></canvas>
+            <h3>Бюджеты (на месяц)</h3>
+            <div id="budgets-list" style="flex: 1;"></div>
+            <button class="btn btn-outline" style="margin-top: 10px; font-size: 0.8rem;" onclick="setBudget()">Настроить лимиты</button>
+        </div>
+
+        <!-- Копилка -->
+        <div class="card">
+            <h3>🎯 Мечта</h3>
+            <input type="text" id="goal-name" placeholder="На что копим? (напр. PS5)" value="Новая цель">
+            <input type="number" id="goal-target" placeholder="Сколько нужно?" value="50000">
+            <div style="margin-top: 15px;">
+                <div class="budget-header">
+                    <span>Накоплено</span>
+                    <span id="goal-status">0 / 50000</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="goal-progress" style="width: 0%;"></div></div>
             </div>
         </div>
     </div>
 
-    <!-- История операций -->
-    <div class="card">
-        <h3>История операций</h3>
-        <div class="tx-list" id="tx-list">
-            <div class="empty" id="empty">Пока нет операций</div>
+    <div class="grid-2">
+        <!-- График динамики -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>Динамика (Доходы vs Расходы)</h3>
+                <select id="chart-period" style="width: auto; padding: 5px 10px; font-size: 0.8rem;">
+                    <option value="all">Все время</option>
+                    <option value="year">Этот год</option>
+                    <option value="month">Этот месяц</option>
+                </select>
+            </div>
+            <div style="height: 250px; position: relative;">
+                <canvas id="lineChart"></canvas>
+            </div>
         </div>
+
+        <!-- Круговая диаграмма -->
+        <div class="card">
+            <h3>Расходы по категориям</h3>
+            <div style="height: 250px; position: relative;">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- История и поиск -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <h3>История операций</h3>
+            <div style="display: flex; gap: 10px; width: 100%; max-width: 500px;">
+                <input type="text" id="search-input" placeholder="Поиск..." style="margin-bottom: 0; flex: 2;">
+                <input type="date" id="filter-date" style="margin-bottom: 0; flex: 1;">
+                <button class="btn btn-outline" style="width: auto; padding: 0 15px; margin-bottom: 0;" onclick="exportData()">📤 Экспорт</button>
+            </div>
+        </div>
+        <div class="tx-list" id="tx-list"></div>
     </div>
 </div>
 
 <script>
     // ==========================================
-    // 1. НАСТРОЙКИ КАТЕГОРИЙ И ИКОНОК
+    // 1. ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И НАСТРОЙКИ
     // ==========================================
-    const categories = {
+    const defaultCats = {
         expense: [
             { id: 'food', name: 'Еда', icon: '🍔' },
             { id: 'transport', name: 'Транспорт', icon: '🚌' },
@@ -206,61 +242,111 @@
         ]
     };
 
-    // Получаем данные из памяти браузера (если они там есть)
-    let transactions = JSON.parse(localStorage.getItem('finance_pro_data')) || [];
+    // Данные (загружаем из памяти или ставим пустые)
+    let appData = JSON.parse(localStorage.getItem('finance_ultra')) || {
+        transactions: [],
+        budgets: {}, // { category_id: limit }
+        goals: { name: 'Новая цель', target: 50000, current: 0 },
+        settings: { theme: 'dark', currency: 'RUB', accent: '#4f46e5' },
+        customCats: { expense: [], income: [] }
+    };
+
+    // Если массивов кастомных категорий нет, создаем
+    if (!appData.customCats) appData.customCats = { expense: [], income: [] };
+
+    // Объединяем стандартные и кастомные категории
+    function getCats(type) {
+        return [...defaultCats[type], ...(appData.customCats[type] || [])];
+    }
 
     // Ссылки на элементы
     const typeSelect = document.getElementById('type');
     const catSelect = document.getElementById('category');
     const amountInput = document.getElementById('amount');
     const descInput = document.getElementById('desc');
-    const addBtn = document.getElementById('add-btn');
-    const txList = document.getElementById('tx-list');
-    const balanceEl = document.getElementById('total-balance');
-    const emptyEl = document.getElementById('empty');
-
-    let chartInstance = null; // Переменная для графика
+    const dateInput = document.getElementById('date');
+    
+    let pieChartInstance = null;
+    let lineChartInstance = null;
 
     // ==========================================
-    // 2. ФУНКЦИИ ОТРИСОВКИ
+    // 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ФОРМАТ, СОХРАНЕНИЕ)
     // ==========================================
     
-    // Заполняем выпадающий список категорий в зависимости от типа
+    // Красивые деньги в зависимости от валюты
+    function fmt(num) {
+        const curr = appData.settings.currency;
+        const symbols = { RUB: '₽', USD: '$', EUR: '€' };
+        return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(num) + ' ' + symbols[curr];
+    }
+
+    // Сохранение
+    function save() {
+        localStorage.setItem('finance_ultra', JSON.stringify(appData));
+    }
+
+    // Применение настроек (тема, цвет)
+    function applySettings() {
+        document.body.className = appData.settings.theme === 'light' ? 'light-theme' : '';
+        document.documentElement.style.setProperty('--accent', appData.settings.accent);
+        document.getElementById('theme-select').value = appData.settings.theme;
+        document.getElementById('currency-select').value = appData.settings.currency;
+        
+        // Подсветка активного цвета
+        document.querySelectorAll('.color-dot').forEach(dot => {
+            dot.classList.toggle('active', dot.style.backgroundColor === hexToRgb(appData.settings.accent));
+        });
+    }
+
+    // Вспомогалка для цвета
+    function hexToRgb(hex) {
+        // Простое сравнение стилей (упрощенно для примера)
+        return hex; 
+    }
+
+    // ==========================================
+    // 3. ОТРИСОВКА ИНТЕРФЕЙСА
+    // ==========================================
+
     function updateCategories() {
         const type = typeSelect.value;
-        catSelect.innerHTML = categories[type].map(c => 
+        catSelect.innerHTML = getCats(type).map(c => 
             `<option value="${c.id}">${c.icon} ${c.name}</option>`
         ).join('');
     }
 
-    // Форматирование денег
-    function fmt(num) {
-        return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(num);
-    }
-
-    // Отрисовка списка операций
     function renderList() {
-        if (transactions.length === 0) {
-            txList.innerHTML = '<div class="empty">Пока нет операций</div>';
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const filterDate = document.getElementById('filter-date').value;
+        
+        let filtered = appData.transactions.slice().reverse();
+
+        // Фильтр по дате (если выбрана)
+        if (filterDate) filtered = filtered.filter(t => t.date === filterDate);
+        // Фильтр по поиску
+        if (search) filtered = filtered.filter(t => (t.desc || '').toLowerCase().includes(search));
+
+        const listEl = document.getElementById('tx-list');
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div style="text-align:center; padding: 20px; color: var(--text-muted);">Ничего не найдено</div>';
             return;
         }
 
-        txList.innerHTML = transactions.slice().reverse().map(t => {
-            // Находим иконку категории
-            const catList = categories[t.type] || categories.expense;
-            const cat = catList.find(c => c.id === t.category) || {icon: '📦', name: 'Другое'};
+        listEl.innerHTML = filtered.map(t => {
+            const cat = getCats(t.type).find(c => c.id === t.category) || {icon: '📦', name: 'Другое'};
             const sign = t.type === 'income' ? '+' : '-';
+            const dateStr = t.date ? `<span style="font-size:0.7rem; color:var(--text-muted); margin-left:5px;">${t.date}</span>` : '';
             
             return `
             <div class="tx-item ${t.type}">
-                <div class="tx-left">
+                <div class="tx-info">
                     <div class="tx-icon">${cat.icon}</div>
-                    <div class="tx-details">
-                        <span class="tx-category">${cat.name}</span>
-                        <span class="tx-desc">${t.desc || 'Без комментария'}</span>
+                    <div>
+                        <div style="font-size: 0.9rem; font-weight: 500;">${t.desc || cat.name} ${dateStr}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">${cat.name}</div>
                     </div>
                 </div>
-                <div class="tx-right">
+                <div style="display: flex; align-items: center; gap: 15px;">
                     <span class="tx-amount ${t.type}">${sign}${fmt(t.amount)}</span>
                     <button class="btn-del" onclick="deleteTx(${t.id})">✕</button>
                 </div>
@@ -269,122 +355,288 @@
         }).join('');
     }
 
-    // Подсчет баланса
     function updateBalance() {
         let income = 0, expense = 0;
-        transactions.forEach(t => {
+        appData.transactions.forEach(t => {
             if (t.type === 'income') income += t.amount;
             else expense += t.amount;
         });
-        balanceEl.textContent = fmt(income - expense);
-        balanceEl.style.color = (income - expense) < 0 ? 'var(--red)' : 'var(--accent)';
+        const bal = income - expense;
+        document.getElementById('total-balance').textContent = fmt(bal);
+        document.getElementById('total-balance').style.color = bal < 0 ? 'var(--red)' : 'var(--accent)';
+        
+        // Обновляем копилку (она зависит от баланса)
+        updateGoal(bal);
     }
 
-    // Отрисовка графика
-    function renderChart() {
-        const ctx = document.getElementById('myChart').getContext('2d');
+    function renderBudgets() {
+        const list = document.getElementById('budgets-list');
+        const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
         
-        // Считаем суммы по категориям расходов
+        let html = '';
+        let hasBudgets = false;
+
+        for (const [catId, limit] of Object.entries(appData.budgets)) {
+            if (!limit || limit <= 0) continue;
+            hasBudgets = true;
+            
+            // Считаем траты за этот месяц по категории
+            const spent = appData.transactions
+                .filter(t => t.type === 'expense' && t.category === catId && t.date.startsWith(currentMonth))
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const cat = getCats('expense').find(c => c.id === catId) || {name: catId, icon: '📦'};
+            const pct = Math.min(100, (spent / limit) * 100);
+            const isWarn = spent > limit;
+
+            html += `
+            <div class="budget-item">
+                <div class="budget-header">
+                    <span>${cat.icon} ${cat.name}</span>
+                    <span style="color: ${isWarn ? 'var(--red)' : 'var(--text-muted)'}">${spent} / ${limit}</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill ${isWarn ? 'warn' : ''}" style="width: ${pct}%;"></div>
+                </div>
+            </div>
+            `;
+        }
+
+        if (!hasBudgets) html = '<div style="font-size: 0.85rem; color: var(--text-muted);">Лимиты не настроены</div>';
+        list.innerHTML = html;
+    }
+
+    function updateGoal(balance) {
+        const goalName = document.getElementById('goal-name');
+        const goalTarget = document.getElementById('goal-target');
+        
+        // Синхронизируем поля ввода с данными
+        if (document.activeElement !== goalName) goalName.value = appData.goals.name;
+        if (document.activeElement !== goalTarget) goalTarget.value = appData.goals.target;
+
+        // Накоплено = текущий положительный баланс
+        const saved = Math.max(0, balance);
+        const target = appData.goals.target || 1;
+        const pct = Math.min(100, (saved / target) * 100);
+
+        document.getElementById('goal-status').textContent = `${fmt(saved)} / ${fmt(target)}`;
+        document.getElementById('goal-progress').style.width = `${pct}%`;
+    }
+
+    // ==========================================
+    // 4. ГРАФИКИ
+    // ==========================================
+
+    function renderCharts() {
+        // Круговая (расходы по категориям)
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
         const expenseData = {};
-        transactions.filter(t => t.type === 'expense').forEach(t => {
+        appData.transactions.filter(t => t.type === 'expense').forEach(t => {
             expenseData[t.category] = (expenseData[t.category] || 0) + t.amount;
         });
 
-        const labels = [];
-        const data = [];
-        
-        for (const [key, value] of Object.entries(expenseData)) {
-            const cat = categories.expense.find(c => c.id === key);
-            if (cat) {
-                labels.push(cat.name);
-                data.push(value);
-            }
+        const pieLabels = [], pieData = [];
+        for (const [key, val] of Object.entries(expenseData)) {
+            const cat = getCats('expense').find(c => c.id === key);
+            if (cat) { pieLabels.push(cat.name); pieData.push(val); }
         }
 
-        // Если график уже был, удаляем его перед созданием нового
-        if (chartInstance) chartInstance.destroy();
+        if (pieChartInstance) pieChartInstance.destroy();
+        if (pieData.length === 0) { pieLabels.push('Нет данных'); pieData.push(1); }
 
-        // Если нет расходов, показываем пустую заглушку
-        if (data.length === 0) {
-            labels.push('Нет данных');
-            data.push(1);
-        }
-
-        chartInstance = new Chart(ctx, {
+        pieChartInstance = new Chart(ctxPie, {
             type: 'doughnut',
             data: {
-                labels: labels,
+                labels: pieLabels,
                 datasets: [{
-                    data: data,
-                    backgroundColor: data[0] === 1 && labels[0] === 'Нет данных' ? ['#2d333f'] : ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'],
-                    borderWidth: 0,
-                    hoverOffset: 4
+                    data: pieData,
+                    backgroundColor: pieData.length === 1 && pieLabels[0] === 'Нет данных' ? ['#2d333f'] : ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'],
+                    borderWidth: 0
                 }]
             },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: getComputedStyle(document.body).getPropertyValue('--text-muted').trim() } } } }
+        });
+
+        // Линейный график (динамика)
+        const ctxLine = document.getElementById('lineChart').getContext('2d');
+        const period = document.getElementById('chart-period').value;
+        
+        // Группируем по месяцам (YYYY-MM)
+        const grouped = {};
+        const now = new Date();
+        const currentMonth = now.toISOString().slice(0, 7);
+        const currentYear = now.getFullYear().toString();
+
+        appData.transactions.forEach(t => {
+            const month = t.date.slice(0, 7); // YYYY-MM
+            
+            // Фильтрация по периоду
+            if (period === 'month' && month !== currentMonth) return;
+            if (period === 'year' && !month.startsWith(currentYear)) return;
+
+            if (!grouped[month]) grouped[month] = { inc: 0, exp: 0 };
+            if (t.type === 'income') grouped[month].inc += t.amount;
+            else grouped[month].exp += t.amount;
+        });
+
+        // Сортируем ключи (месяцы)
+        const sortedMonths = Object.keys(grouped).sort();
+        const labels = sortedMonths.map(m => {
+            const [year, month] = m.split('-');
+            return new Date(year, month - 1).toLocaleString('ru', { month: 'short', year: '2-digit' });
+        });
+        const incData = sortedMonths.map(m => grouped[m].inc);
+        const expData = sortedMonths.map(m => grouped[m].exp);
+
+        if (lineChartInstance) lineChartInstance.destroy();
+        lineChartInstance = new Chart(ctxLine, {
+            type: 'bar', // Используем столбцы для динамики по месяцам
+            data: {
+                labels: labels.length ? labels : ['Нет данных'],
+                datasets: [
+                    { label: 'Доходы', data: incData.length ? incData : [0], backgroundColor: '#10b981', borderRadius: 4 },
+                    { label: 'Расходы', data: expData.length ? expData : [0], backgroundColor: '#ef4444', borderRadius: 4 }
+                ]
+            },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'right', labels: { color: '#8b92a5', font: { family: 'Inter' } } }
-                }
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: false, grid: { display: false }, ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted').trim() } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted').trim() } }
+                },
+                plugins: { legend: { labels: { color: getComputedStyle(document.body).getPropertyValue('--text-muted').trim() } } }
             }
         });
     }
 
-    // Главная функция обновления всего
+    function updateSmartAdvice() {
+        // Сравниваем траты за последние 7 дней с предыдущими 7 днями
+        const now = new Date();
+        const weekAgo = new Date(now.getTime() - 7 * 86400000);
+        const twoWeeksAgo = new Date(now.getTime() - 14 * 86400000);
+        
+        let lastWeek = 0, prevWeek = 0;
+        
+        appData.transactions.filter(t => t.type === 'expense').forEach(t => {
+            const d = new Date(t.date);
+            if (d >= weekAgo) lastWeek += t.amount;
+            else if (d >= twoWeeksAgo && d < weekAgo) prevWeek += t.amount;
+        });
+
+        let text = "Добавь больше операций, чтобы я дал умный совет!";
+        if (prevWeek > 0 && lastWeek > 0) {
+            const diff = ((lastWeek - prevWeek) / prevWeek) * 100;
+            if (diff < -5) text = `Ух ты! На этой неделе ты потратил на ${Math.abs(diff).toFixed(0)}% меньше, чем на прошлой. Так держать! 🎉`;
+            else if (diff > 5) text = `Осторожно: на этой неделе траты выросли на ${diff.toFixed(0)}% по сравнению с прошлой. Притормози! 🛑`;
+            else text = "Твои траты стабильны. Хороший контроль! 👌";
+        } else if (lastWeek > 0) {
+             text = `За последние 7 дней ты потратил ${fmt(lastWeek)}. Продолжай следить за бюджетом!`;
+        }
+
+        document.getElementById('smart-advice').textContent = text;
+    }
+
+    // ГЛАВНАЯ ФУНКЦИЯ ПЕРЕРИСОВКИ
     function renderAll() {
         renderList();
         updateBalance();
-        renderChart();
-        // Сохраняем данные в память браузера
-        localStorage.setItem('finance_pro_data', JSON.stringify(transactions));
+        renderBudgets();
+        renderCharts();
+        updateSmartAdvice();
+        save();
     }
 
     // ==========================================
-    // 3. ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ
+    // 5. СОБЫТИЯ (КЛИКИ, ВВОД)
     // ==========================================
 
     // Добавление
-    addBtn.addEventListener('click', () => {
+    document.getElementById('add-btn').addEventListener('click', () => {
         const amount = parseFloat(amountInput.value);
-        if (!amount || amount <= 0) {
-            alert('Введи нормальную сумму!');
-            return;
-        }
+        if (!amount || amount <= 0) return alert('Введи сумму!');
 
-        const newTx = {
+        const tx = {
             id: Date.now(),
             type: typeSelect.value,
             category: catSelect.value,
             amount: amount,
-            desc: descInput.value.trim()
+            desc: descInput.value.trim(),
+            date: dateInput.value || new Date().toISOString().slice(0, 10)
         };
 
-        transactions.push(newTx);
-        
-        // Очищаем поля
+        appData.transactions.push(tx);
         amountInput.value = '';
         descInput.value = '';
-        
         renderAll();
-        amountInput.focus();
     });
 
-    // Удаление (глобальная функция, чтобы работала в HTML)
+    // Удаление
     window.deleteTx = (id) => {
-        if(confirm('Удалить эту запись?')) {
-            transactions = transactions.filter(t => t.id !== id);
+        if(confirm('Удалить запись?')) {
+            appData.transactions = appData.transactions.filter(t => t.id !== id);
             renderAll();
         }
     };
 
-    // Смена категорий при переключении типа
+    // Экспорт в CSV (Excel)
+    window.exportData = () => {
+        if (appData.transactions.length === 0) return alert('Нет данных для экспорта');
+        
+        let csv = 'Дата,Тип,Категория,Комментарий,Сумма\n';
+        appData.transactions.forEach(t => {
+            const cat = getCats(t.type).find(c => c.id === t.category);
+            const catName = cat ? cat.name : 'Другое';
+            const typeName = t.type === 'income' ? 'Доход' : 'Расход';
+            // Оборачиваем в кавычки, чтобы не сломались запятые в комментариях
+            csv += `"${t.date}","${typeName}","${catName}","${t.desc || ''}","${t.amount}"\n`;
+        });
+
+        const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: 'text/csv;charset=utf-8;' }); // BOM для Excel
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `finance_export_${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+    };
+
+    // Настройка бюджетов
+    window.setBudget = () => {
+        const cat = prompt('Введите ID категории (food, transport, fun, shopping, other):', 'food');
+        if (!cat) return;
+        const limit = parseFloat(prompt('Введите лимит на месяц:'));
+        if (!limit || limit <= 0) return;
+        appData.budgets[cat] = limit;
+        save(); renderBudgets();
+    };
+
+    // Мечта (ввод)
+    document.getElementById('goal-name').addEventListener('input', (e) => { appData.goals.name = e.target.value; save(); });
+    document.getElementById('goal-target').addEventListener('input', (e) => { appData.goals.target = parseFloat(e.target.value) || 0; save(); updateBalance(); });
+
+    // Настройки (тема, цвет, валюта)
+    window.toggleSettings = () => document.getElementById('settings').classList.toggle('active');
+    document.getElementById('theme-select').addEventListener('change', (e) => { appData.settings.theme = e.target.value; applySettings(); save(); renderAll(); });
+    document.getElementById('currency-select').addEventListener('change', (e) => { appData.settings.currency = e.target.value; save(); renderAll(); });
+    
+    window.setAccent = (color, el) => {
+        appData.settings.accent = color; 
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        el.classList.add('active');
+        applySettings(); save();
+    };
+
+    // Слушатели фильтров
+    document.getElementById('search-input').addEventListener('input', renderList);
+    document.getElementById('filter-date').addEventListener('change', renderList);
+    document.getElementById('chart-period').addEventListener('change', renderCharts);
     typeSelect.addEventListener('change', updateCategories);
 
     // ==========================================
-    // 4. ЗАПУСК
+    // 6. СТАРТ
     // ==========================================
+    dateInput.value = new Date().toISOString().slice(0, 10); // Сегодняшняя дата по умолчанию
     updateCategories();
+    applySettings();
     renderAll();
 
 </script>
