@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Финансовый Трекер</title>
+    <!-- Подключаем шрифт Inter для современного вида -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. ПЕРЕМЕННЫЕ И БАЗОВЫЕ СТИЛИ (ЦВЕТА, ШРИФТЫ)
+           ========================================= */
+        :root {
+            --bg-color: #0f1115;       /* Цвет фона сайта */
+            --card-bg: #1c1f26;        /* Цвет карточек */
+            --text-main: #ffffff;      /* Основной цвет текста */
+            --text-muted: #8b92a5;     /* Второстепенный цвет (подписи) */
+            --accent: #4f46e5;         /* Акцентный цвет (кнопки) */
+            --green: #10b981;          /* Цвет для доходов */
+            --red: #ef4444;            /* Цвет для расходов */
+            --border: #2d333f;         /* Цвет рамок */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* =========================================
+           2. ШАПКА (БАЛАНС)
+           ========================================= */
+        .header-card {
+            background: linear-gradient(135deg, var(--card-bg), #2a2f3a);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header-card h2 {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .total-balance {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat span:first-child { font-size: 0.9rem; color: var(--text-muted); }
+        .stat.income span:last-child { font-size: 1.2rem; font-weight: 600; color: var(--green); }
+        .stat.expense span:last-child { font-size: 1.2rem; font-weight: 600; color: var(--red); }
+
+        /* =========================================
+           3. ФОРМА ДОБАВЛЕНИЯ
+           ========================================= */
+        .form-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .form-card { grid-template-columns: 1fr; }
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0f1115;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        button.add-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button.add-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        /* =========================================
+           4. СПИСОК ТРАТ
+           ========================================= */
+        .list-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #0f1115;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid transparent;
+            transition: transform 0.1s;
+        }
+
+        .transaction-item:hover { transform: translateX(5px); }
+        .transaction-item.income { border-left-color: var(--green); }
+        .transaction-item.expense { border-left-color: var(--red); }
+
+        .tx-info { display: flex; flex-direction: column; gap: 5px; }
+        .tx-category { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+        .tx-desc { font-size: 1rem; font-weight: 500; }
+        .tx-amount { font-size: 1.2rem; font-weight: 700; }
+        .tx-amount.income { color: var(--green); }
+        .tx-amount.expense { color: var(--red); }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px 10px;
+            transition: color 0.2s;
+        }
+        .delete-btn:hover { color: var(--red); }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- БЛОК 1: Общий баланс и статистика -->
+    <div class="header-card">
+        <h2>Общий баланс</h2>
+        <div class="total-balance" id="total-balance">0.00 ₽</div>
+        <div class="stats-row">
+            <div class="stat income">
+                <span>Доходы</span>
+                <span id="total-income">0.00 ₽</span>
+            </div>
+            <div class="stat expense">
+                <span>Расходы</span>
+                <span id="total-expense">0.00 ₽</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- БЛОК 2: Форма добавления -->
+    <div class="form-card">
+        <!-- В этом поле выбираем: это доход или расход -->
+        <select id="input-type">
+            <option value="expense">➖ Расход</option>
+            <option value="income">➕ Доход</option>
+        </select>
+        
+        <!-- Сюда вводим сумму -->
+        <input type="number" id="input-amount" placeholder="Сумма (например: 500)" step="0.01">
+        
+        <!-- Сюда пишем на что потратили (или откуда пришло) -->
+        <input type="text" id="input-desc" placeholder="Описание (например: Обед)">
+        
+        <button class="add-btn" id="add-btn">Добавить</button>
+    </div>
+
+    <!-- БЛОК 3: Список операций -->
+    <div class="list-card">
+        <div class="list-header">
+            <span>История операций</span>
+            <span id="tx-count">0 записей</span>
+        </div>
+        <!-- Сюда скрипт будет автоматически вставлять твои траты -->
+        <div id="transactions-list">
+            <!-- Начальный экран (если нет трат) -->
+            <div class="empty-state" id="empty-state">Пока нет операций. Добавьте первую!</div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================
+     5. ЛОГИКА (JAVASCRIPT)
+     ========================================= -->
+<script>
+    // Массив, где будут храниться все операции
+    let transactions = [];
+
+    // Получаем ссылки на элементы страницы, чтобы с ними работать
+    const typeInput = document.getElementById('input-type');
+    const amountInput = document.getElementById('input-amount');
+    const descInput = document.getElementById('input-desc');
+    const addBtn = document.getElementById('add-btn');
+    
+    const totalBalanceEl = document.getElementById('total-balance');
+    const totalIncomeEl = document.getElementById('total-income');
+    const totalExpenseEl = document.getElementById('total-expense');
+    const listEl = document.getElementById('transactions-list');
+    const countEl = document.getElementById('tx-count');
+    const emptyStateEl = document.getElementById('empty-state');
+
+    // Функция форматирования числа в красивую строку с рублями
+    function formatMoney(amount) {
+        return new Intl.NumberFormat('ru-RU', { 
+            style: 'currency', 
+            currency: 'RUB',
+            minimumFractionDigits: 2 
+        }).format(amount);
+    }
+
+    // Главная функция, которая перерисовывает весь интерфейс
+    function render() {
+        // 1. Считаем общую сумму доходов и расходов
+        let income = 0;
+        let expense = 0;
+
+        transactions.forEach(tx => {
+            if (tx.type === 'income') income += tx.amount;
+            else expense += tx.amount;
+        });
+
+        // 2. Обновляем цифры в шапке
+        totalIncomeEl.textContent = formatMoney(income);
+        totalExpenseEl.textContent = formatMoney(expense);
+        totalBalanceEl.textContent = formatMoney(income - expense);
+
+        // 3. Очищаем список перед перерисовкой
+        listEl.innerHTML = '';
+
+        // 4. Если массив пустой — показываем заглушку
+        if (transactions.length === 0) {
+            listEl.appendChild(emptyStateEl);
+            emptyStateEl.style.display = 'block';
+            countEl.textContent = '0 записей';
+            return;
+        }
+        emptyStateEl.style.display = 'none';
+
+        // 5. Проходимся по массиву и создаем HTML для каждой траты
+        // Отображаем в обратном порядке (новые сверху)
+        [...transactions].reverse().forEach(tx => {
+            const item = document.createElement('div');
+            item.className = `transaction-item ${tx.type}`;
+
+            const sign = tx.type === 'income' ? '+' : '-';
+            
+            item.innerHTML = `
+                <div class="tx-info">
+                    <span class="tx-category">${tx.type === 'income' ? 'Доход' : 'Расход'}</span>
+                    <span class="tx-desc">${tx.description || 'Без описания'}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap: 20px;">
+                    <span class="tx-amount ${tx.type}">${sign}${formatMoney(tx.amount)}</span>
+                    <button class="delete-btn" onclick="deleteTransaction(${tx.id})">✕</button>
+                </div>
+            `;
+            listEl.appendChild(item);
+        });
+
+        // Обновляем счетчик
+        countEl.textContent = `${transactions.length} записей`;
+    }
+
+    // Функция добавления новой операции
+    function addTransaction() {
+        const amount = parseFloat(amountInput.value);
+        const description = descInput.value.trim();
+        const type = typeInput.value;
+
+        // Проверка, что введена корректная сумма
+        if (isNaN(amount) || amount <= 0) {
+            alert('Пожалуйста, введите корректную сумму больше нуля!');
+            return;
+        }
+
+        // Создаем объект новой траты
+        const newTx = {
+            id: Date.now(), // Уникальный ID на основе времени
+            type: type,
+            amount: amount,
+            description: description
+        };
+
+        // Добавляем в массив
+        transactions.push(newTx);
+
+        // Очищаем поля ввода
+        amountInput.value = '';
+        descInput.value = '';
+
+        // Перерисовываем интерфейс
+        render();
+        
+        // Фокусируемся обратно на поле ввода суммы (удобно для быстрого ввода)
+        amountInput.focus();
+    }
+
+    // Функция удаления операции
+    window.deleteTransaction = function(id) {
+        // Оставляем в массиве только те элементы, у которых id НЕ совпадает с удаляемым
+        transactions = transactions.filter(tx => tx.id !== id);
+        render();
+    };
+
+    // Слушаем клик по кнопке "Добавить"
+    addBtn.addEventListener('click', addTransaction);
+
+    // Удобство: добавление по нажатию Enter в любом из полей ввода
+    amountInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTransaction();
+    });
+    descInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTransaction();
+    });
+
+    // Первый запуск отрисовки при открытии страницы
+    render();
+</script>
+
+</body>
+</html>
